@@ -50,7 +50,7 @@ import { useRuntimeConfig, navigateTo } from '#app'
 
 const cart = useCartStore()
 const auth = useAuthStore()
-const config = useRuntimeConfig()   // ⭐ ต้องมี
+const config = useRuntimeConfig()
 
 const shipping = reactive({
   fullName: '',
@@ -74,9 +74,8 @@ const placeOrder = async () => {
   }
 
   try {
-    // ⭐⭐ ตัวนี้ถูกต้องแน่นอน → จะยิงไป 3001/api/orders
-    const result = await $fetch('/orders', {
-      baseURL: config.public.apiBase,
+    // ⭐⭐ ต้องเป็น /api/orders เท่านั้น
+    const result = await $fetch(config.public.apiBase + '/api/orders', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${auth.token}`
@@ -94,3 +93,4 @@ const placeOrder = async () => {
   }
 }
 </script>
+

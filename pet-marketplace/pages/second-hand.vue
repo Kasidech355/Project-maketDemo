@@ -7,18 +7,15 @@
         <h1 class="text-4xl font-extrabold mb-3">ตลาดมือสอง 🛒🐶🐱</h1>
         <p class="text-xl opacity-80 mb-6">สินค้ามือสองเกี่ยวกับสัตว์เลี้ยง คุณภาพดี ราคาน่ารัก</p>
 
-        <NuxtLink
-          to="/sell-item"
-          class="btn-bubble px-8 py-3"
-        >
+        <NuxtLink to="/sell-item" class="btn-bubble px-8 py-3">
           ลงขายสินค้าของคุณ
         </NuxtLink>
       </div>
     </section>
 
-    <!-- Stats Section -->
+    <!-- Stats -->
     <section class="py-12 bg-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
 
         <div class="bg-yellow-50 rounded-xl p-6 shadow">
           <div class="text-3xl font-bold text-brand-dark mb-1">{{ listings.length }}</div>
@@ -38,22 +35,18 @@
       </div>
     </section>
 
-    <!-- Featured Products -->
+    <!-- Featured -->
     <section class="py-12 bg-brand-light">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
         <h2 class="text-3xl font-bold text-center text-gray-900 mb-10">สินค้าแนะนำ</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div
             v-for="item in featuredListings"
-            :key="item.id"
+            :key="item._id"
             class="bg-white rounded-2xl shadow card-bubble overflow-hidden"
           >
-            <img
-              :src="item.images?.[0] || '/api/placeholder/300/200'"
-              :alt="item.title"
-              class="w-full h-48 object-cover"
-            />
+            <img :src="fixImage(item.images?.[0])" class="w-full h-48 object-cover" />
 
             <div class="p-4">
               <h3 class="font-semibold text-lg text-gray-900 line-clamp-2">{{ item.title }}</h3>
@@ -65,117 +58,119 @@
       </div>
     </section>
 
-    <!-- Main Marketplace -->
+    <!-- Main -->
     <section class="py-12 bg-white">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-8">
+      <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
 
-        <!-- Sidebar Filters -->
-        <div class="lg:w-1/4 bg-brand-light p-6 rounded-xl shadow sticky top-4 h-fit">
+        <!-- Sidebar -->
+        <div class="lg:w-1/4 bg-brand-light p-6 rounded-xl shadow sticky top-4">
+
           <h3 class="text-lg font-semibold text-gray-900 mb-4">ตัวกรองสินค้า</h3>
 
           <!-- Search -->
-          <div class="mb-6">
-            <label class="block text-sm font-medium text-gray-700 mb-1">ค้นหา</label>
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="ค้นหาสินค้า..."
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:ring-2"
-              @input="debouncedSearch"
-            />
-          </div>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="ค้นหาสินค้า..."
+            class="w-full px-3 py-2 border rounded-lg mb-6"
+            @input="debouncedSearch"
+          />
 
           <!-- Category -->
-          <div class="mb-6">
-            <label class="block text-sm font-medium text-gray-700 mb-1">หมวดหมู่</label>
-            <select
-              v-model="selectedCategory"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg"
-              @change="applyFilters"
-            >
-              <option value="">ทุกหมวดหมู่</option>
-              <option
-                v-for="category in categories"
-                :key="category.id"
-                :value="category.id"
-              >
-                {{ category.icon }} {{ category.name }}
-              </option>
-            </select>
-          </div>
+          <select
+            v-model="selectedCategory"
+            class="w-full px-3 py-2 border rounded-lg mb-6"
+            @change="applyFilters"
+          >
+            <option value="">ทุกหมวดหมู่</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">
+              {{ c.icon }} {{ c.name }}
+            </option>
+          </select>
 
           <!-- Price -->
-          <div class="mb-6">
-            <label class="block text-sm font-medium text-gray-700 mb-1">ราคา</label>
+<div class="mb-6">
+  <label class="block text-sm font-medium text-gray-700 mb-2">ราคา</label>
 
-            <div class="space-y-2 text-gray-700">
-              <label class="flex items-center"><input v-model="priceRange" value="" type="radio" class="mr-2" @change="applyFilters"> ทุกช่วงราคา</label>
-              <label class="flex items-center"><input v-model="priceRange" value="0-500" type="radio" class="mr-2" @change="applyFilters"> ต่ำกว่า 500</label>
-              <label class="flex items-center"><input v-model="priceRange" value="500-1000" type="radio" class="mr-2" @change="applyFilters"> 500 - 1,000</label>
-              <label class="flex items-center"><input v-model="priceRange" value="1000-5000" type="radio" class="mr-2" @change="applyFilters"> 1,000 - 5,000</label>
-              <label class="flex items-center"><input v-model="priceRange" value="5000-999999" type="radio" class="mr-2" @change="applyFilters"> มากกว่า 5,000</label>
-            </div>
-          </div>
+  <div class="space-y-3 text-gray-700">
+    <label class="flex items-center space-x-2">
+      <input v-model="priceRange" value="" type="radio" @change="applyFilters">
+      <span>ทุกช่วงราคา</span>
+    </label>
 
-          <button
-            @click="resetFilters"
-            class="w-full px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-          >
+    <label class="flex items-center space-x-2">
+      <input v-model="priceRange" value="0-500" type="radio" @change="applyFilters">
+      <span>ต่ำกว่า 500</span>
+    </label>
+
+    <label class="flex items-center space-x-2">
+      <input v-model="priceRange" value="500-1000" type="radio" @change="applyFilters">
+      <span>500 - 1,000</span>
+    </label>
+
+    <label class="flex items-center space-x-2">
+      <input v-model="priceRange" value="1000-5000" type="radio" @change="applyFilters">
+      <span>1,000 - 5,000</span>
+    </label>
+
+    <label class="flex items-center space-x-2">
+      <input v-model="priceRange" value="5000-999999" type="radio" @change="applyFilters">
+      <span>มากกว่า 5,000</span>
+    </label>
+  </div>
+</div>
+
+          <button @click="resetFilters" class="w-full px-4 py-2 bg-gray-200 rounded-lg">
             ล้างตัวกรอง
           </button>
+
         </div>
 
         <!-- Products -->
         <div class="lg:w-3/4">
 
-          <!-- Loading -->
           <div v-if="loading" class="text-center py-8">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto"></div>
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto"></div>
             <p class="text-brand-dark mt-4">กำลังโหลด...</p>
           </div>
 
-          <!-- Error -->
-          <div v-else-if="error" class="text-center py-8 text-red-600">
-            {{ error }}
-          </div>
+          <div v-else-if="error" class="text-center py-8 text-red-600">{{ error }}</div>
 
-          <!-- Empty -->
           <div v-else-if="listings.length === 0" class="text-center py-8 text-gray-700">
             ไม่พบสินค้าที่ตรงกับการค้นหา
           </div>
 
-          <!-- Grid -->
           <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
             <div
               v-for="item in listings"
-              :key="item.id"
+              :key="item._id"
               class="bg-white rounded-2xl shadow card-bubble overflow-hidden"
             >
-              <img
-                :src="item.images?.[0] || '/api/placeholder/300/200'"
-                :alt="item.title"
-                class="w-full h-48 object-cover"
-              />
+              <img :src="fixImage(item.images?.[0])" class="w-full h-48 object-cover" />
 
               <div class="p-4">
                 <h3 class="font-semibold text-lg text-gray-900 line-clamp-2">{{ item.title }}</h3>
 
-                <div class="flex items-center justify-between mt-2">
-                  <span class="text-xl font-semibold text-brand-dark">{{ item.price }} บาท</span>
+                <div class="flex justify-between mt-2">
+                  <span class="text-xl font-semibold">{{ item.price }} บาท</span>
                   <span class="text-sm text-gray-600">{{ item.location }}</span>
                 </div>
 
-                <div class="flex items-center justify-between mt-3 text-sm text-gray-600">
-                  <span>{{ formatDate(item.created_at) }}</span>
-                  <span class="bg-yellow-100 text-brand-dark px-2 py-1 rounded">{{ getCategoryName(item.category_id) }}</span>
+                <div class="flex justify-between text-sm text-gray-600 mt-3">
+                  <span>{{ formatDate(item.createdAt) }}</span>
+                  <span class="bg-yellow-100 text-brand-dark px-2 py-1 rounded">
+                    {{ getCategoryName(item.category_id) }}
+                  </span>
                 </div>
 
               </div>
-
             </div>
+
           </div>
 
         </div>
+
       </div>
     </section>
 
@@ -194,30 +189,26 @@ const error = ref("");
 const searchQuery = ref("");
 const selectedCategory = ref("");
 const priceRange = ref("");
-const selectedLocation = ref("");
-const sortBy = ref("created_at");
 
 const listings = computed(() => listingsStore.listings);
 const categories = computed(() => listingsStore.categories);
+
 const featuredListings = computed(() => listings.value.slice(0, 4));
+
+/* ----------------------
+   FIX IMAGE PATH
+---------------------- */
+const fixImage = (url) => {
+  if (!url) return "/api/placeholder/300/200";
+  return url.replace("http://localhost:3001", "/api");
+};
 
 const fetchListings = async (filters = {}) => {
   try {
+    loading.value = true;
+    error.value = "";
+
     await listingsStore.fetchListings(filters);
-  } catch (err) {
-    throw err;
-  }
-};
-
-const fetchData = async () => {
-  loading.value = true;
-  error.value = "";
-
-  try {
-    if (listingsStore.fetchCategories) {
-      await listingsStore.fetchCategories();
-    }
-    await fetchListings();
   } catch (err) {
     error.value = err.message || "เกิดข้อผิดพลาด";
   } finally {
@@ -225,13 +216,12 @@ const fetchData = async () => {
   }
 };
 
-const applyFilters = async () => {
-  const filters = {
-    search: searchQuery.value,
-    category: selectedCategory.value,
-    location: selectedLocation.value,
-    sort: sortBy.value,
-  };
+const applyFilters = () => {
+  const filters = { search: searchQuery.value };
+
+  if (selectedCategory.value) {
+    filters.category_id = selectedCategory.value;
+  }
 
   if (priceRange.value) {
     const [min, max] = priceRange.value.split("-");
@@ -239,22 +229,19 @@ const applyFilters = async () => {
     filters.maxPrice = max;
   }
 
-  await fetchListings(filters);
+  fetchListings(filters);
 };
 
 const resetFilters = () => {
   searchQuery.value = "";
   selectedCategory.value = "";
   priceRange.value = "";
-  selectedLocation.value = "";
-  sortBy.value = "created_at";
-  fetchData();
+  fetchListings();
 };
 
-const formatDate = (dateString) => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  return date.toLocaleDateString("th-TH", {
+const formatDate = (d) => {
+  if (!d) return "";
+  return new Date(d).toLocaleDateString("th-TH", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -266,25 +253,15 @@ const getCategoryName = (cid) => {
   return c ? c.name : "อื่นๆ";
 };
 
-const debouncedSearch = debounce(() => {
-  applyFilters();
-}, 500);
+const debouncedSearch = debounce(applyFilters, 500);
 
-onMounted(() => {
-  fetchData();
-});
+onMounted(fetchListings);
 </script>
 
 <style scoped>
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

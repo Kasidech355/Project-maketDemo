@@ -1,13 +1,47 @@
 <template>
   <nav class="bg-white border-b border-yellow-300 shadow-md p-4 flex justify-between items-center">
-    <NuxtLink to="/" class="text-2xl font-bold">Pet Marketplace</NuxtLink>
+    <NuxtLink to="/" class="text-2xl font-bold text-yellow-600">
+      🐾 Pet Marketplace
+    </NuxtLink>
 
     <div class="flex items-center gap-6">
-      <NuxtLink to="/second-hand" class="hover:underline">สินค้ามือสอง</NuxtLink>
-      <NuxtLink to="/about" class="hover:underline">เกี่ยวกับเรา</NuxtLink>
+
+      <!-- เมนู -->
+      <NuxtLink to="/second-hand" class="hover:text-yellow-600 transition">สินค้ามือสอง</NuxtLink>
+      <NuxtLink to="/about" class="hover:text-yellow-600 transition">เกี่ยวกับเรา</NuxtLink>
+
+      <!-- Admin -->
       <span v-if="auth.user && auth.user.role === 'admin'">
-        <NuxtLink to="/admin" class="hover:underline text-red-600 font-medium">Admin</NuxtLink>
+        <NuxtLink 
+          to="/admin" 
+          class="text-red-600 font-medium hover:underline transition">
+          Admin
+        </NuxtLink>
       </span>
+
+      <!-- ปุ่มเข้าสู่ระบบ / สมัครสมาชิก -->
+      <button
+        v-if="!auth.user"
+        @click="$emit('open-auth')"
+        class="px-5 py-2 rounded-full font-semibold 
+               bg-gradient-to-r from-yellow-400 to-yellow-500 
+               text-white shadow-md hover:shadow-lg 
+               hover:from-yellow-500 hover:to-yellow-600 
+               transition-all duration-300"
+      >
+        เข้าสู่ระบบ / สมัครสมาชิก
+      </button>
+
+      <!-- ปุ่มออกจากระบบ -->
+      <button
+        v-else
+        @click="auth.logout()"
+        class="px-5 py-2 rounded-full font-semibold 
+               bg-gray-200 text-gray-700 hover:bg-gray-300 
+               transition-all duration-300"
+      >
+        ออกจากระบบ
+      </button>
 
       <!-- ตะกร้า -->
       <button @click="cart.toggleCart" class="relative flex items-center">
@@ -18,7 +52,8 @@
         </svg>
 
         <span v-if="cart.totalItems > 0"
-          class="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
+          class="absolute -top-2 -right-2 bg-red-500 text-white text-xs 
+                 w-5 h-5 rounded-full flex items-center justify-center">
           {{ cart.totalItems }}
         </span>
       </button>

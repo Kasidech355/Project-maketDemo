@@ -109,66 +109,63 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { useRuntimeConfig } from "#app";   // ⭐ ต้องเพิ่ม
+import { ref, onMounted } from 'vue'
+import { useRuntimeConfig } from '#app'
 
-const config = useRuntimeConfig();
-const api = config.public.apiBase;
+const config = useRuntimeConfig()
+const services = ref([])
 
-// STATES
-const services = ref([]);
-const showBookingModal = ref(false);
-const selectedService = ref(null);
-const bookingSuccess = ref(false);
+const showBookingModal = ref(false)
+const selectedService = ref(null)
+const bookingSuccess = ref(false)
 
 const form = ref({
-  name: "",
-  phone: "",
-  date: "",
-  time: ""
-});
+  name: '',
+  phone: '',
+  date: '',
+  time: ''
+})
 
-// LOAD SERVICES FROM BACKEND
+// ⭐ load services from backend
 onMounted(async () => {
   try {
-    const response = await $fetch(`${api}/api/services`);
-    services.value = response.services || [];
+    const response = await $fetch(config.public.apiBase + '/api/services')
+    services.value = response.services || []
   } catch (error) {
-    console.error("Error loading services:", error);
+    console.error("Error loading services:", error)
   }
-});
+})
 
-// OPEN MODAL
 const openBooking = (service) => {
-  selectedService.value = service;
-  showBookingModal.value = true;
-  bookingSuccess.value = false;
-};
+  selectedService.value = service
+  showBookingModal.value = true
+  bookingSuccess.value = false
+}
 
-// CLOSE MODAL
 const closeBooking = () => {
-  showBookingModal.value = false;
-  form.value = { name: "", phone: "", date: "", time: "" };
-};
+  showBookingModal.value = false
+  form.value = { name: "", phone: "", date: "", time: "" }
+}
 
-// CONFIRM BOOKING
+// ⭐ send booking to backend
 const confirmBooking = async () => {
   try {
-    await $fetch(`${api}/api/bookings`, {
+    await $fetch(config.public.apiBase + '/api/bookings', {
       method: "POST",
       body: {
         ...form.value,
         serviceId: selectedService.value._id,
       },
-    });
+    })
 
-    bookingSuccess.value = true;
+    bookingSuccess.value = true
 
     setTimeout(() => {
-      closeBooking();
-    }, 2500);
+      closeBooking()
+    }, 2000)
   } catch (error) {
-    console.error("Booking failed:", error);
+    console.error("Booking failed:", error)
   }
-};
+}
 </script>
+

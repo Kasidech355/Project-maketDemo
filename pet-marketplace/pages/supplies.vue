@@ -39,7 +39,7 @@
 
           <select v-model="sortBy" class="input-field sm:w-48">
             <option value="newest">ใหม่ล่าสุด</option>
-            <option value="price-low">ราคาต่ำ - สูง</option>
+            <option value="price-low">ราคาต่ต่ำ - สูง</option>
             <option value="price-high">ราคาสูง - ต่ำ</option>
             <option value="rating">คะแนนสูงสุด</option>
           </select>
@@ -105,7 +105,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useCartStore } from '~/stores/cart'
 import { useRuntimeConfig } from '#app'
 
-const cart = useCartStore()
+// ⭐ ดึงค่า apiBase จาก nuxt.config.ts
 const config = useRuntimeConfig()
 
 // UI States
@@ -113,7 +113,7 @@ const selectedCategory = ref(0)
 const searchQuery = ref('')
 const sortBy = ref('newest')
 
-// Data (from backend)
+// Data (จาก backend)
 const products = ref([])
 
 // Categories
@@ -127,11 +127,13 @@ const supplyCategories = ref([
   { id: 6, name: 'อุปกรณ์อาบน้ำ', icon: '🧼' }
 ])
 
-// ⭐ ดึงข้อมูลจาก backend ให้ถูกต้อง
+// ⭐ โหลดข้อมูลจาก Backend แบบถูกต้อง 100%
 onMounted(async () => {
-  products.value = await $fetch('/api/supplies', {
-    baseURL: config.public.apiBase
-  })
+  try {
+    products.value = await $fetch(config.public.apiBase + '/api/supplies')
+  } catch (err) {
+    console.error('Failed to fetch supplies:', err)
+  }
 })
 
 // Filter + Search + Sort
@@ -165,6 +167,7 @@ const filteredProducts = computed(() => {
 })
 
 // Add to Cart
+const cart = useCartStore()
 const addToCart = (product) => {
   cart.addItem({
     id: product._id,

@@ -6,11 +6,13 @@ const { isAdmin } = require('../middleware/isAdmin');
 
 const User = require('../models/User');
 const Listing = require('../models/Listing');
-const Order = require('../models/Order');          // ✅ ต้องมี
+const Order = require('../models/Order');
+const Service = require('../models/Service');
+const Booking = require('../models/Booking');
 const AdminAction = require('../models/AdminAction');
 
 // ===============================
-// 📌 GET /api/admin/stats
+// 📌 GET /api/admin/stats (แบบเก่า)
 // ===============================
 router.get('/stats', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -26,7 +28,64 @@ router.get('/stats', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 GET /api/admin/users
+// ⭐ NEW: GET /api/admin/stats-advanced
+// ===============================
+router.get('/stats-advanced', authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments();
+
+    const totalListings = await Listing.countDocuments();
+    const pendingListings = await Listing.countDocuments({ status: 'pending' });
+
+    const totalServices = await Service.countDocuments();
+
+    const totalBookings = await Booking.countDocuments();
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const bookingsLast7Days = await Booking.countDocuments({
+      createdAt: { $gte: sevenDaysAgo },
+    });
+
+    // ⭐ TOP 5 Services
+    const topServicesRaw = await Booking.aggregate([
+      { $group: { _id: "$service_id", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 }
+    ]);
+
+    const topServices = await Service.populate(topServicesRaw, {
+      path: "_id",
+      select: "name",
+    });
+
+    // ⭐ Latest 5 bookings
+    const latestBookings = await Booking.find()
+      .populate("user_id", "name")
+      .populate("service_id", "name")
+      .sort({ createdAt: -1 })
+      .limit(5);
+
+    res.json({
+      totalUsers,
+      totalListings,
+      pendingListings,
+      totalServices,
+      totalBookings,
+      bookingsLast7Days,
+      topServices,
+      latestBookings,
+    });
+
+  } catch (error) {
+    console.error('/admin/stats-advanced error', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ===============================
+// 📌 GET users
 // ===============================
 router.get('/users', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -42,7 +101,7 @@ router.get('/users', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 PUT /api/admin/users/:id/role
+// 📌 Change role
 // ===============================
 router.put('/users/:id/role', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -70,7 +129,7 @@ router.put('/users/:id/role', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 PUT /api/admin/users/:id/ban
+// 📌 Ban user
 // ===============================
 router.put('/users/:id/ban', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -97,7 +156,7 @@ router.put('/users/:id/ban', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 GET /api/admin/listings
+// 📌 GET listings
 // ===============================
 router.get('/listings', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -110,7 +169,7 @@ router.get('/listings', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 APPROVE listing
+// 📌 approve listing
 // ===============================
 router.put('/listings/:id/approve', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -124,7 +183,7 @@ router.put('/listings/:id/approve', authenticateToken, isAdmin, async (req, res)
       admin_id: req.user.userId,
       action: 'approve_listing',
       target_type: 'listing',
-      target_id: listing._id
+      target_id: listing._id,
     });
 
     res.json({ listing });
@@ -135,7 +194,7 @@ router.put('/listings/:id/approve', authenticateToken, isAdmin, async (req, res)
 });
 
 // ===============================
-// 📌 REJECT listing
+// 📌 reject listing
 // ===============================
 router.put('/listings/:id/reject', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -149,7 +208,7 @@ router.put('/listings/:id/reject', authenticateToken, isAdmin, async (req, res) 
       admin_id: req.user.userId,
       action: 'reject_listing',
       target_type: 'listing',
-      target_id: listing._id
+      target_id: listing._id,
     });
 
     res.json({ listing });
@@ -160,17 +219,17 @@ router.put('/listings/:id/reject', authenticateToken, isAdmin, async (req, res) 
 });
 
 // ===============================
-// 📌 DELETE listing
+// 📌 delete listing
 // ===============================
 router.delete('/listings/:id', authenticateToken, isAdmin, async (req, res) => {
   try {
-    const listing = await Listing.findByIdAndDelete(req.params.id);
+    const deleted = await Listing.findByIdAndDelete(req.params.id);
 
     await AdminAction.create({
       admin_id: req.user.userId,
       action: 'delete_listing',
       target_type: 'listing',
-      target_id: listing?._id
+      target_id: deleted?._id,
     });
 
     res.json({ message: 'Listing deleted' });
@@ -181,7 +240,7 @@ router.delete('/listings/:id', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// ⭐ NEW: GET ALL ORDERS (ADMIN)
+// 📌 Admin Orders
 // ===============================
 router.get('/orders', authenticateToken, isAdmin, async (req, res) => {
   try {

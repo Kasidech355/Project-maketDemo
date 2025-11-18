@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 
 // 🔗 Backend API
-const API_BASE_URL = 'http://localhost:3001'
+const API_BASE_URL = 'http://localhost:3001/api'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({

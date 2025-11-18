@@ -19,13 +19,13 @@
             <NuxtLink to="/second-hand" class="nav-link">ตลาดมือสอง</NuxtLink>
           </div>
 
-          <!-- Right Side -->
+          <!-- Right -->
           <div class="flex items-center">
 
             <!-- Logged in -->
             <template v-if="authStore.isLoggedIn">
 
-              <!-- Sell item button -->
+              <!-- Sell Item -->
               <NuxtLink 
                 to="/sell-item"
                 class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-semibold px-4 py-2 rounded-xl text-sm shadow-md transition mr-4"
@@ -33,7 +33,7 @@
                 ลงขายสินค้า
               </NuxtLink>
 
-              <!-- Profile + dropdown -->
+              <!-- Profile -->
               <div class="relative ml-4">
                 <button
                   @click="showMenu = !showMenu"
@@ -45,8 +45,7 @@
                     </span>
                   </div>
 
-                  <!-- ▼ Arrow (white color) -->
-                  <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor"
+                  <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor"
                     viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M19 9l-7 7-7-7" />
@@ -62,12 +61,12 @@
                     {{ authStore.user?.name }}
                   </div>
 
-                  <!-- ⭐ ADMIN MENU (เพิ่มใหม่) -->
+                  <!-- Admin Menu -->
                   <template v-if="authStore.user?.role === 'admin'">
 
                     <NuxtLink 
                       to="/admin/dashboard"
-                      @click="showMenu = false"
+                      @click="showMenu=false"
                       class="dropdown-item"
                     >
                       📊 แผงควบคุมแอดมิน
@@ -75,7 +74,7 @@
 
                     <NuxtLink 
                       to="/admin/services"
-                      @click="showMenu = false"
+                      @click="showMenu=false"
                       class="dropdown-item"
                     >
                       🛠️ จัดการบริการ
@@ -83,13 +82,13 @@
 
                     <NuxtLink 
                       to="/admin/bookings"
-                      @click="showMenu = false"
+                      @click="showMenu=false"
                       class="dropdown-item"
                     >
                       📝 จัดการการจอง
                     </NuxtLink>
 
-                    <NuxtLink
+                    <NuxtLink 
                       to="/admin/orders"
                       @click="showMenu=false"
                       class="dropdown-item"
@@ -98,9 +97,8 @@
                     </NuxtLink>
 
                   </template>
-                  <!-- END ADMIN MENU -->
 
-                  <!-- User Listings -->
+                  <!-- User Menu -->
                   <NuxtLink 
                     to="/my-listings"
                     @click="showMenu=false"
@@ -109,7 +107,6 @@
                     ประกาศของฉัน
                   </NuxtLink>
 
-                  <!-- User Orders -->
                   <NuxtLink 
                     v-if="authStore.user?.role !== 'admin'"
                     to="/orders"
@@ -119,34 +116,29 @@
                     🧾 คำสั่งซื้อของฉัน
                   </NuxtLink>
 
-                  <!-- Logout -->
-                  <button 
-                    @click="logout"
-                    class="dropdown-item w-full text-left"
-                  >
+                  <button @click="logout" class="dropdown-item w-full text-left">
                     ออกจากระบบ
                   </button>
                 </div>
               </div>
-
             </template>
 
             <!-- Not logged in -->
             <template v-else>
               <button 
                 @click="showAuthModal = true"
-                class="text-gray-700 hover:text-brand ml-4"
+                class="px-5 py-2 rounded-full font-semibold bg-gradient-to-r from-yellow-400 to-yellow-500 text-white shadow-md hover:shadow-lg ml-4 transition-all duration-300"
               >
                 เข้าสู่ระบบ / สมัครสมาชิก
               </button>
             </template>
 
           </div>
+
         </div>
       </div>
     </nav>
 
-    <!-- Main Page Content -->
     <main>
       <slot />
     </main>
@@ -170,7 +162,6 @@
       </span>
     </NuxtLink>
 
-    <!-- Auth Modal -->
     <AuthModal :show="showAuthModal" @close="showAuthModal = false" />
 
   </div>
@@ -200,10 +191,11 @@ const logout = async () => {
 onMounted(async () => {
   if (authStore.token && authStore.user?.role === 'admin') {
     try {
-      const stats = await $fetch('/admin/stats', {
+      const stats = await $fetch('/admin/stats-advanced', {
         baseURL: config.public.apiBase,
         headers: { Authorization: `Bearer ${authStore.token}` }
       })
+
       pendingCount.value = stats.pendingListings || 0
     } catch (e) {}
   }

@@ -14,13 +14,15 @@
 
     <!-- Orders List -->
     <div v-else class="space-y-6">
-      <div 
+      <div
         v-for="order in orders"
         :key="order._id"
         class="bg-white p-5 rounded shadow"
       >
         <div class="flex justify-between items-center mb-3">
-          <h2 class="text-xl font-bold">คำสั่งซื้อ #{{ order._id.slice(-6) }}</h2>
+          <h2 class="text-xl font-bold">
+            คำสั่งซื้อ #{{ order._id.slice(-6) }}
+          </h2>
           <p class="text-gray-500 text-sm">
             {{ new Date(order.createdAt).toLocaleString() }}
           </p>
@@ -50,32 +52,38 @@
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useAuthStore } from '~/stores/auth'
-import { navigateTo } from '#app'
+import { ref, onMounted } from "vue";
+import { useRuntimeConfig, navigateTo } from "#app";
+import { useAuthStore } from "~/stores/auth";
 
-const orders = ref([])
-const loading = ref(true)
-const auth = useAuthStore()
+const config = useRuntimeConfig();
+const auth = useAuthStore();
+
+const orders = ref([]);
+const loading = ref(true);
 
 onMounted(async () => {
   if (!auth.isLoggedIn) {
-    return navigateTo('/') // redirect ถ้าไม่ login
+    return navigateTo("/");
   }
 
   try {
-    orders.value = await $fetch('/api/orders/my', {
-      headers: { Authorization: `Bearer ${auth.token}` }
-    })
+    orders.value = await $fetch(
+      config.public.apiBase + "/api/orders/my",
+      {
+        headers: {
+          Authorization: `Bearer ${auth.token}`,
+        },
+      }
+    );
   } catch (err) {
-    console.error('FETCH ORDER ERROR:', err)
+    console.error("FETCH ORDER ERROR:", err);
   }
 
-  loading.value = false
-})
+  loading.value = false;
+});
 </script>

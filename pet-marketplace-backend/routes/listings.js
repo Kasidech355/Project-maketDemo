@@ -7,81 +7,83 @@ const { authenticateToken } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const Listing = require('../models/Listing'); // ✅ ใช้ MongoDB Model
+const Listing = require('../models/Listing');
 
 const router = express.Router();
 
 // ====================================================
-// 🖼️ MULTER — ตั้งค่าการอัปโหลดรูป
+// 🖼️ MULTER — การอัปโหลดรูป
 // ====================================================
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const dir = path.join(__dirname, '../uploads/listings');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     cb(null, dir);
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, unique + path.extname(file.originalname));
   }
 });
 
+// ⭐ ต้องใช้ field name = "files" เพื่อให้ตรงกับ Nuxt
 const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.mimetype)) {
-      return cb(new Error('อนุญาตเฉพาะไฟล์ JPG, PNG, หรือ WEBP เท่านั้น'));
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.mimetype)) {
+      return cb(new Error('อนุญาตเฉพาะ JPG, PNG, WEBP เท่านั้น'));
     }
     cb(null, true);
   }
 });
 
 // ====================================================
-// 📸 ROUTE 1: อัปโหลดรูปภาพ
+// 📸 ROUTE 1 — Upload images
 // ====================================================
-router.post('/upload', upload.array('images', 5), (req, res) => {
+router.post('/upload', upload.array('files', 5), (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
-      return res.status(400).json({ message: 'ไม่พบรูปภาพสำหรับอัปโหลด' });
+      return res.status(400).json({ message: 'ไม่พบไฟล์รูปภาพ' });
     }
 
+    // ส่งเฉพาะ path (Nuxt จะต่อ base URL เอง)
     const urls = req.files.map(
-      (file) => `${req.protocol}://${req.get('host')}/uploads/listings/${file.filename}`
+      (f) => `/uploads/listings/${f.filename}`
     );
 
     console.log('🟢 Uploaded images:', urls);
 
-    res.status(200).json({
+    res.json({
       message: 'อัปโหลดรูปสำเร็จ',
-      count: req.files.length,
       urls
     });
   } catch (error) {
     console.error('❌ Upload error:', error);
-    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการอัปโหลดรูป' });
+    res.status(500).json({ error: 'อัปโหลดรูปผิดพลาด' });
   }
 });
 
 // ====================================================
-// 🛍️ ROUTE 2: สร้างประกาศใหม่ (MongoDB version)
+// 🛍️ ROUTE 2 — Create new listing
 // ====================================================
 router.post(
   '/',
   authenticateToken,
   [
-    body('title').notEmpty().withMessage('กรุณากรอกชื่อสินค้า'),
-    body('description').notEmpty().withMessage('กรุณากรอกรายละเอียดสินค้า'),
-    body('price').isFloat({ min: 0 }).withMessage('ราคาต้องเป็นตัวเลข'),
-    body('category_id').notEmpty().withMessage('กรุณาเลือกหมวดหมู่'),
-    body('location').notEmpty().withMessage('กรุณากรอกสถานที่'),
+    body('title').notEmpty(),
+    body('description').notEmpty(),
+    body('price').isFloat({ min: 0 }),
+    body('category_id').notEmpty(),
+    body('location').notEmpty(),
   ],
   async (req, res) => {
     try {
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
-        console.log('❌ Validation errors:', errors.array());
         return res.status(400).json({ errors: errors.array() });
       }
 
@@ -96,10 +98,7 @@ router.post(
         images
       } = req.body;
 
-      const userId = req.user?.userId;
-      if (!userId) {
-        return res.status(401).json({ error: 'Unauthorized: missing user ID' });
-      }
+      const userId = req.user.userId;
 
       const newListing = new Listing({
         user_id: userId,
@@ -110,22 +109,20 @@ router.post(
         location,
         contact_name,
         contact_phone,
-        condition: 'used',
-        images: (images || []).map((url, i) => ({
-          url,
-          is_primary: i === 0
-        })),
-        status: 'pending'
+        condition: 'ผ่านการใช้งาน',
+        images: images || [],
+        status: 'active'
       });
 
       await newListing.save();
 
-      console.log('✅ Created listing:', newListing._id);
+      console.log('✅ New listing created:', newListing._id);
 
-      res.status(201).json({
+      res.json({
         message: 'ลงประกาศสำเร็จ',
         listing: newListing
       });
+
     } catch (error) {
       console.error('❌ Create listing error:', error);
       res.status(500).json({ error: 'เกิดข้อผิดพลาดในเซิร์ฟเวอร์' });
@@ -134,25 +131,27 @@ router.post(
 );
 
 // ====================================================
-// 🧾 ROUTE 3: ดึงประกาศทั้งหมด
+// 🧾 ROUTE 3 — Get all listings
 // ====================================================
 router.get('/', async (req, res) => {
   try {
     const listings = await Listing.find().sort({ createdAt: -1 });
-    res.json({ listings });
+
+    res.json({
+      listings
+    });
   } catch (error) {
     console.error('❌ Fetch listings error:', error);
-    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการดึงข้อมูล' });
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการโหลดข้อมูล' });
   }
 });
 
 // ====================================================
-// 🧾 ROUTE 4: ดึงประกาศเดี่ยว
+// 🧾 ROUTE 4 — Get one listing
 // ====================================================
 router.get('/:id', async (req, res) => {
   try {
-    const { id } = req.params;
-    const listing = await Listing.findById(id);
+    const listing = await Listing.findById(req.params.id);
 
     if (!listing) {
       return res.status(404).json({ message: 'ไม่พบประกาศนี้' });
@@ -161,7 +160,38 @@ router.get('/:id', async (req, res) => {
     res.json({ listing });
   } catch (error) {
     console.error('❌ Fetch listing error:', error);
-    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการดึงข้อมูล' });
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการโหลดข้อมูล' });
+  }
+});
+
+// ====================================================
+// 🗑️ DELETE LISTING (ADMIN ONLY)
+// ====================================================
+router.delete('/:id', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'เฉพาะผู้ดูแลระบบเท่านั้น' });
+    }
+
+    const listing = await Listing.findById(req.params.id);
+    if (!listing) {
+      return res.status(404).json({ error: 'ไม่พบประกาศนี้' });
+    }
+
+    // ลบรูป
+    listing.images.forEach((img) => {
+      const filename = img.split('/').pop();
+      const filePath = path.join(__dirname, '../uploads/listings', filename);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    });
+
+    await Listing.findByIdAndDelete(req.params.id);
+
+    res.json({ message: 'ลบประกาศสำเร็จ' });
+
+  } catch (error) {
+    console.error('❌ Delete listing error:', error);
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดในการลบประกาศ' });
   }
 });
 

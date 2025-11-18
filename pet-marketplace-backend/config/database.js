@@ -7,15 +7,20 @@ const connectDB = async () => {
       throw new Error('MONGO_URI is not defined in .env');
     }
 
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    console.log("Connecting to:", process.env.MONGO_URI);
 
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+
+    console.log("====================================");
+    console.log("✅ Mongoose Connected");
+    console.log("📌 Host:", conn.connection.host);
+    console.log("📌 Port:", conn.connection.port);
+    console.log("📌 Database Name:", conn.connection.name);
+    console.log("====================================");
+
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    process.exit(1); // ปิด server ถ้าเชื่อม DB ไม่ได้
+    process.exit(1);
   }
 };
 

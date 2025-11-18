@@ -22,11 +22,7 @@ const adminRoutes = require('./routes/admin');
 const categoryRoutes = require('./routes/categories');
 const orderRoutes = require('./routes/orders');
 const supplyRoutes = require('./routes/supplies');
-
-// ⭐ NEW (A) Services Routes
 const serviceRoutes = require('./routes/services');
-
-// ⭐ NEW (B) Booking Routes
 const bookingRoutes = require('./routes/bookings');
 
 const app = express();
@@ -54,24 +50,24 @@ app.use(
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 200,
-  message: { error: "Too many requests, please try again later." },
+  message: { error: "Too many requests, try again later." },
 });
 app.use('/api/', limiter);
 
 // ========================================
-// 📂 Static uploads
+// 📂 Static uploads (ต้องวางเหนือ API เท่านั้น!)
 // ========================================
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+const uploadsPath = path.join(__dirname, 'uploads');
+console.log("🖼️ Static folder:", uploadsPath);
+
+app.use('/uploads', express.static(uploadsPath));
 
 // ========================================
-// 🧭 API ROUTES (ต้องมาก่อน 404)
+// 🧭 API ROUTES
 // ========================================
 
 // AUTH
-app.use('/api/auth', (req, res, next) => {
-  console.log(`🔐 [AUTH ROUTE] ${req.method} ${req.originalUrl}`);
-  next();
-}, authRoutes);
+app.use('/api/auth', authRoutes);
 
 // LISTINGS
 app.use('/api/listings', listingRoutes);
@@ -94,18 +90,18 @@ app.use('/api/admin', adminRoutes);
 // SUPPLIES
 app.use('/api/supplies', supplyRoutes);
 
-// ⭐ (A) SERVICES API
+// SERVICES
 app.use('/api/services', serviceRoutes);
 
-// ⭐ (B) BOOKINGS API
+// BOOKINGS
 app.use('/api/bookings', bookingRoutes);
 
 // ========================================
-// 🏁 Root
+// 🏁 Root API
 // ========================================
 app.get('/api', (req, res) => {
   res.json({
-    message: '🐾 Pet Marketplace API is running smoothly!',
+    message: '🐾 Pet Marketplace API is running!',
     uptime: process.uptime(),
   });
 });
@@ -122,6 +118,7 @@ app.use((req, res) => {
 // ========================================
 app.use((err, req, res, next) => {
   console.error("❌ Server Error:", err.stack);
+
   res.status(500).json({
     error: "Internal Server Error",
     message: process.env.NODE_ENV === "development" ? err.message : "Something went wrong",
@@ -136,12 +133,12 @@ const startServer = async () => {
     await connectDB();
     app.listen(PORT, () => {
       console.log("====================================");
-      console.log(`✅ MongoDB connected successfully`);
-      console.log(`🚀 Server is running on port ${PORT}`);
+      console.log(`✅ MongoDB connected`);
+      console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📱 Frontend: ${process.env.FRONTEND_URL || 'http://localhost:3000'}`);
       console.log(`🔗 API Base: http://localhost:${PORT}/api`);
       console.log(`🖼️ Uploads: http://localhost:${PORT}/uploads`);
-      console.log(`🔑 JWT Secret loaded: ${process.env.JWT_SECRET ? '✅ OK' : '❌ MISSING'}`);
+      console.log(`🔑 JWT Secret: ${process.env.JWT_SECRET ? 'OK' : '❌ Missing'}`);
       console.log("====================================");
     });
   } catch (err) {
