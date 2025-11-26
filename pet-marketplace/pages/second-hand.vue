@@ -41,10 +41,12 @@
         <h2 class="text-3xl font-bold text-center text-gray-900 mb-10">สินค้าแนะนำ</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div
+
+          <NuxtLink
             v-for="item in featuredListings"
             :key="item._id"
-            class="bg-white rounded-2xl shadow card-bubble overflow-hidden"
+            :to="`/listing/${item._id}`"
+            class="bg-white rounded-2xl shadow card-bubble overflow-hidden block hover:scale-105 transition"
           >
             <img :src="fixImage(item.images?.[0])" class="w-full h-48 object-cover" />
 
@@ -52,9 +54,9 @@
               <h3 class="font-semibold text-lg text-gray-900 line-clamp-2">{{ item.title }}</h3>
               <p class="text-brand-dark text-sm mt-1">{{ item.price }} บาท</p>
             </div>
-          </div>
-        </div>
+          </NuxtLink>
 
+        </div>
       </div>
     </section>
 
@@ -62,9 +64,8 @@
     <section class="py-12 bg-white">
       <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
 
-        <!-- Sidebar -->
+        <!-- Sidebar Filter -->
         <div class="lg:w-1/4 bg-brand-light p-6 rounded-xl shadow sticky top-4">
-
           <h3 class="text-lg font-semibold text-gray-900 mb-4">ตัวกรองสินค้า</h3>
 
           <!-- Search -->
@@ -88,45 +89,44 @@
             </option>
           </select>
 
-          <!-- Price -->
-<div class="mb-6">
-  <label class="block text-sm font-medium text-gray-700 mb-2">ราคา</label>
+          <!-- Price Filter -->
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">ราคา</label>
 
-  <div class="space-y-3 text-gray-700">
-    <label class="flex items-center space-x-2">
-      <input v-model="priceRange" value="" type="radio" @change="applyFilters">
-      <span>ทุกช่วงราคา</span>
-    </label>
+            <div class="space-y-3 text-gray-700">
+              <label class="flex items-center space-x-2">
+                <input v-model="priceRange" value="" type="radio" @change="applyFilters">
+                <span>ทุกช่วงราคา</span>
+              </label>
 
-    <label class="flex items-center space-x-2">
-      <input v-model="priceRange" value="0-500" type="radio" @change="applyFilters">
-      <span>ต่ำกว่า 500</span>
-    </label>
+              <label class="flex items-center space-x-2">
+                <input v-model="priceRange" value="0-500" type="radio" @change="applyFilters">
+                <span>ต่ำกว่า 500</span>
+              </label>
 
-    <label class="flex items-center space-x-2">
-      <input v-model="priceRange" value="500-1000" type="radio" @change="applyFilters">
-      <span>500 - 1,000</span>
-    </label>
+              <label class="flex items-center space-x-2">
+                <input v-model="priceRange" value="500-1000" type="radio" @change="applyFilters">
+                <span>500 - 1,000</span>
+              </label>
 
-    <label class="flex items-center space-x-2">
-      <input v-model="priceRange" value="1000-5000" type="radio" @change="applyFilters">
-      <span>1,000 - 5,000</span>
-    </label>
+              <label class="flex items-center space-x-2">
+                <input v-model="priceRange" value="1000-5000" type="radio" @change="applyFilters">
+                <span>1,000 - 5,000</span>
+              </label>
 
-    <label class="flex items-center space-x-2">
-      <input v-model="priceRange" value="5000-999999" type="radio" @change="applyFilters">
-      <span>มากกว่า 5,000</span>
-    </label>
-  </div>
-</div>
+              <label class="flex items-center space-x-2">
+                <input v-model="priceRange" value="5000-999999" type="radio" @change="applyFilters">
+                <span>มากกว่า 5,000</span>
+              </label>
+            </div>
+          </div>
 
           <button @click="resetFilters" class="w-full px-4 py-2 bg-gray-200 rounded-lg">
             ล้างตัวกรอง
           </button>
-
         </div>
 
-        <!-- Products -->
+        <!-- Products List -->
         <div class="lg:w-3/4">
 
           <div v-if="loading" class="text-center py-8">
@@ -142,15 +142,18 @@
 
           <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-            <div
+            <NuxtLink
               v-for="item in listings"
               :key="item._id"
-              class="bg-white rounded-2xl shadow card-bubble overflow-hidden"
+              :to="`/listing/${item._id}`"
+              class="bg-white rounded-2xl shadow card-bubble overflow-hidden block hover:scale-105 transition"
             >
               <img :src="fixImage(item.images?.[0])" class="w-full h-48 object-cover" />
 
               <div class="p-4">
-                <h3 class="font-semibold text-lg text-gray-900 line-clamp-2">{{ item.title }}</h3>
+                <h3 class="font-semibold text-lg text-gray-900 line-clamp-2">
+                  {{ item.title }}
+                </h3>
 
                 <div class="flex justify-between mt-2">
                   <span class="text-xl font-semibold">{{ item.price }} บาท</span>
@@ -163,9 +166,8 @@
                     {{ getCategoryName(item.category_id) }}
                   </span>
                 </div>
-
               </div>
-            </div>
+            </NuxtLink>
 
           </div>
 
@@ -195,19 +197,20 @@ const categories = computed(() => listingsStore.categories);
 
 const featuredListings = computed(() => listings.value.slice(0, 4));
 
-/* ----------------------
-   FIX IMAGE PATH
----------------------- */
+/* ---------------------------
+   FIX IMAGE (Final version)
+--------------------------- */
 const fixImage = (url) => {
-  if (!url) return "/api/placeholder/300/200";
-  return url.replace("http://localhost:3001", "/api");
+  if (!url) return "/placeholder.png";
+  if (url.startsWith("http")) return url;
+  if (url.startsWith("/uploads")) return `http://localhost:3001${url}`;
+  return `http://localhost:3001/uploads/listings/${url}`;
 };
 
 const fetchListings = async (filters = {}) => {
   try {
     loading.value = true;
     error.value = "";
-
     await listingsStore.fetchListings(filters);
   } catch (err) {
     error.value = err.message || "เกิดข้อผิดพลาด";
@@ -219,9 +222,7 @@ const fetchListings = async (filters = {}) => {
 const applyFilters = () => {
   const filters = { search: searchQuery.value };
 
-  if (selectedCategory.value) {
-    filters.category_id = selectedCategory.value;
-  }
+  if (selectedCategory.value) filters.category_id = selectedCategory.value;
 
   if (priceRange.value) {
     const [min, max] = priceRange.value.split("-");

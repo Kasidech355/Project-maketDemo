@@ -28,16 +28,13 @@ router.post(
 
       const { email, password, name, phone } = req.body;
 
-      // 🔍 ตรวจสอบว่ามีผู้ใช้นี้อยู่แล้วหรือยัง
       const existingUser = await User.findOne({ email });
       if (existingUser) {
         return res.status(409).json({ error: 'User already exists' });
       }
 
-      // 🔐 เข้ารหัสรหัสผ่าน
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      // 💾 สร้างผู้ใช้ใหม่
       const user = new User({
         email,
         password: hashedPassword,
@@ -47,7 +44,6 @@ router.post(
 
       await user.save();
 
-      // 🪪 สร้าง token
       const token = jwt.sign(
         { userId: user._id, email: user.email, role: user.role },
         process.env.JWT_SECRET,
@@ -92,15 +88,12 @@ router.post(
 
       const { email, password } = req.body;
 
-      // 🔍 ค้นหาผู้ใช้
       const user = await User.findOne({ email });
       if (!user) return res.status(401).json({ error: 'Invalid credentials' });
 
-      // 🔐 ตรวจสอบรหัสผ่าน
       const isValid = await bcrypt.compare(password, user.password);
       if (!isValid) return res.status(401).json({ error: 'Invalid credentials' });
 
-      // 🪪 สร้าง token
       const token = jwt.sign(
         { userId: user._id, email: user.email, role: user.role },
         process.env.JWT_SECRET,
@@ -151,5 +144,50 @@ router.get('/me', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+// ==================================================
+// 🔹 CHANGE PASSWORD - เปลี่ยนรหัสผ่าน
+// ==================================================
+router.post(
+  '/change-password',
+  authenticateToken,
+  [
+    body('currentPassword').notEmpty(),
+    body('newPassword').isLength({ min: 6 })
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
+      }
+
+      const { currentPassword, newPassword } = req.body;
+
+      // 🔍 หาผู้ใช้
+      const user = await User.findById(req.user.userId);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // 🔐 ตรวจสอบรหัสผ่านปัจจุบัน
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ error: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' });
+      }
+
+      // 🔐 เข้ารหัสรหัสผ่านใหม่
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      user.password = hashedPassword;
+
+      await user.save();
+
+      res.json({ message: 'เปลี่ยนรหัสผ่านสำเร็จ' });
+    } catch (err) {
+      console.error('❌ CHANGE PASSWORD ERROR:', err);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+);
 
 module.exports = router;

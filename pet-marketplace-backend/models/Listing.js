@@ -47,15 +47,21 @@ const listingSchema = new mongoose.Schema({
     required: true 
   },
 
-  // ⭐ ต้องเป็น array ของ string ตามที่ frontend ส่ง
+  // ⭐ เก็บ path รูปภาพ
   images: [{ 
     type: String 
   }],
 
+  // ⭐ สถานะสินค้า
   status: { 
-    type: String, 
-    enum: ['pending', 'approved', 'rejected', 'active'], 
-    default: 'pending' 
+    type: String,
+    enum: ['pending', 'approved', 'rejected', 'active', 'sold'],
+    default: 'pending'
+  },
+
+  // ⭐ วันที่ขายสินค้า (ใช้สำหรับ Dashboard รายได้)
+  soldAt: {
+    type: Date
   }
 
 }, { timestamps: true });

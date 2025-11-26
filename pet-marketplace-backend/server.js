@@ -24,6 +24,7 @@ const orderRoutes = require('./routes/orders');
 const supplyRoutes = require('./routes/supplies');
 const serviceRoutes = require('./routes/services');
 const bookingRoutes = require('./routes/bookings');
+const userRoutes = require('./routes/user');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -55,45 +56,36 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // ========================================
-// 📂 Static uploads (ต้องวางเหนือ API เท่านั้น!)
+// 📂 Static uploads
 // ========================================
 const uploadsPath = path.join(__dirname, 'uploads');
 console.log("🖼️ Static folder:", uploadsPath);
 
-app.use('/uploads', express.static(uploadsPath));
+app.use(
+  '/uploads',
+  express.static(uploadsPath, {
+    setHeaders: function (res, path) {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+  })
+);
+
+app.use('/api/uploads', express.static(uploadsPath));
 
 // ========================================
 // 🧭 API ROUTES
 // ========================================
-
-// AUTH
 app.use('/api/auth', authRoutes);
-
-// LISTINGS
-app.use('/api/listings', listingRoutes);
-
-// MESSAGES
+app.use('/api/user', userRoutes);
+app.use('/api/listings', listingRoutes);   // ⭐ สำคัญที่สุด อยู่ตำแหน่งถูกต้องแล้ว!
 app.use('/api/messages', messageRoutes);
-
-// CATEGORIES
 app.use('/api/categories', categoryRoutes);
-
-// ORDERS
 app.use('/api/orders', orderRoutes);
-
-// UPLOAD
 app.use('/api/upload', uploadRoutes);
-
-// ADMIN
 app.use('/api/admin', adminRoutes);
-
-// SUPPLIES
 app.use('/api/supplies', supplyRoutes);
-
-// SERVICES
 app.use('/api/services', serviceRoutes);
-
-// BOOKINGS
 app.use('/api/bookings', bookingRoutes);
 
 // ========================================

@@ -2,6 +2,7 @@
   <div class="p-6 max-w-6xl mx-auto">
     <h1 class="text-2xl font-bold mb-4">Admin — การจอง</h1>
 
+    <!-- Filters -->
     <div class="bg-white rounded-xl p-4 shadow mb-4 flex items-center gap-3">
       <input v-model="filter.text" placeholder="ค้นหาโดยชื่อ/เบอร์/บริการ" class="input" />
       <input v-model="filter.date" type="date" class="input w-44" />
@@ -28,7 +29,7 @@
           </div>
 
           <div class="text-sm text-gray-700 mt-1">
-            บริการ: <strong>{{ b.serviceId?.name || '—' }}</strong>
+            บริการ: <strong>{{ b.serviceId?.name || "—" }}</strong>
           </div>
 
           <div class="text-sm text-gray-600">
@@ -50,86 +51,93 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRuntimeConfig } from '#app'
+import { ref, computed, onMounted } from "vue";
+import { useRuntimeConfig } from "#app";
 
-const bookings = ref([])
-const filter = ref({ text: '', date: '' })
+const config = useRuntimeConfig();
+const api = config.public.apiBase;
 
-const config = useRuntimeConfig()
-const api = config.public.apiBase
+const bookings = ref([]);
+const filter = ref({ text: "", date: "" });
 
 function getAuthHeaders() {
-  const token = localStorage.getItem('token')
-  return token ? { headers: { Authorization: `Bearer ${token}` } } : {}
+  const token = localStorage.getItem("token");
+  return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
 }
 
 const load = async () => {
   try {
-    const res = await $fetch(`${api}/api/bookings`, getAuthHeaders())
-    bookings.value = res.bookings || []
-  } catch (err) {
-    console.error(err)
-    bookings.value = []
-  }
-}
+    const res = await $fetch("/bookings", {
+      baseURL: api,
+      ...getAuthHeaders(),
+    });
 
-onMounted(load)
+    bookings.value = res.bookings || [];
+  } catch (err) {
+    console.error(err);
+    bookings.value = [];
+  }
+};
+
+onMounted(load);
 
 const filtered = computed(() => {
-  let arr = [...bookings.value]
+  let arr = [...bookings.value];
 
   if (filter.value.text) {
-    const q = filter.value.text.toLowerCase()
-    arr = arr.filter(b =>
-      (b.name || '').toLowerCase().includes(q) ||
-      (b.phone || '').toLowerCase().includes(q) ||
-      (b.serviceId?.name || '').toLowerCase().includes(q)
-    )
+    const q = filter.value.text.toLowerCase();
+    arr = arr.filter(
+      (b) =>
+        (b.name || "").toLowerCase().includes(q) ||
+        (b.phone || "").toLowerCase().includes(q) ||
+        (b.serviceId?.name || "").toLowerCase().includes(q)
+    );
   }
 
   if (filter.value.date) {
-    arr = arr.filter(b => b.date === filter.value.date)
+    arr = arr.filter((b) => b.date === filter.value.date);
   }
 
-  return arr
-})
+  return arr;
+});
 
 const remove = async (id) => {
-  if (!confirm('ลบการจองนี้จริงหรือไม่?')) return
+  if (!confirm("ลบการจองนี้จริงหรือไม่?")) return;
 
   try {
-    await $fetch(`${api}/api/bookings/${id}`, {
-      method: 'DELETE',
-      ...getAuthHeaders()
-    })
-    await load()
+    await $fetch(`/bookings/${id}`, {
+      baseURL: api,
+      method: "DELETE",
+      ...getAuthHeaders(),
+    });
+
+    await load();
   } catch (err) {
-    console.error(err)
+    console.error(err);
   }
-}
+};
 
 const clearFilter = () => {
-  filter.value = { text: '', date: '' }
-  load()
-}
+  filter.value = { text: "", date: "" };
+  load();
+};
 </script>
 
 <style scoped>
 .input {
   border: 1px solid #e5e7eb;
-  padding: .5rem;
-  border-radius: .5rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
 }
 .btn-bubble {
   background-color: #ffb300;
   color: white;
-  padding: .6rem 1rem;
+  padding: 0.6rem 1rem;
   border-radius: 999px;
 }
 .btn-secondary {
   background: #eef2ff;
-  padding: .5rem .9rem;
-  border-radius: .5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
 }
 </style>

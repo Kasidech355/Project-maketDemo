@@ -75,7 +75,7 @@ const placeOrder = async () => {
 
   try {
     // ⭐⭐ ต้องเป็น /api/orders เท่านั้น
-    const result = await $fetch(config.public.apiBase + '/api/orders', {
+    const result = await $fetch(config.public.apiBase + '/orders', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${auth.token}`

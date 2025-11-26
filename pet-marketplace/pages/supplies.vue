@@ -130,7 +130,7 @@ const supplyCategories = ref([
 // ⭐ โหลดข้อมูลจาก Backend แบบถูกต้อง 100%
 onMounted(async () => {
   try {
-    products.value = await $fetch(config.public.apiBase + '/api/supplies')
+    products.value = await $fetch(config.public.apiBase + '/supplies')
   } catch (err) {
     console.error('Failed to fetch supplies:', err)
   }

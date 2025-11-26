@@ -16,7 +16,9 @@
       </div>
 
       <div class="flex items-center gap-3 mt-3">
-        <button @click="submit" class="btn-bubble">{{ editMode ? 'บันทึกการแก้ไข' : 'เพิ่มบริการ' }}</button>
+        <button @click="submit" class="btn-bubble">
+          {{ editMode ? 'บันทึกการแก้ไข' : 'เพิ่มบริการ' }}
+        </button>
         <button v-if="editMode" @click="resetForm" class="btn-secondary">ยกเลิก</button>
       </div>
 
@@ -50,125 +52,117 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted } from "vue";
+import { useRuntimeConfig } from "#app";
+
+const config = useRuntimeConfig();
+const api = config.public.apiBase;
 
 const services = ref([]);
 const form = ref({
-  name: '',
-  icon: '🐾',
-  description: '',
-  price: '',
-  duration: '',
-  location: '',
-  image: ''
+  name: "",
+  icon: "🐾",
+  description: "",
+  price: "",
+  duration: "",
+  location: "",
+  image: "",
 });
 const editMode = ref(false);
 const editingId = ref(null);
-const message = ref('');
-const messageType = ref('success');
-const placeholder = '/uploads/placeholder.png'  // ถ้าต้องการรูป placeholder ในเซิร์ฟเวอร์
+const message = ref("");
+const messageType = ref("success");
+
+const placeholder = "/uploads/placeholder.png";
 
 function getAuthHeaders() {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem("token");
   return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
 }
 
 const load = async () => {
   try {
-    const res = await $fetch('/api/services');
+    const res = await $fetch("/services", {
+      baseURL: api,
+    });
+
     services.value = res.services || [];
   } catch (err) {
     console.error(err);
-    message.value = 'โหลดข้อมูลไม่สำเร็จ';
-    messageType.value = 'error';
+    message.value = "โหลดข้อมูลไม่สำเร็จ";
+    messageType.value = "error";
   }
 };
 
 onMounted(load);
 
 const resetForm = () => {
-  form.value = { name: '', icon: '🐾', description: '', price: '', duration: '', location: '', image: '' };
+  form.value = {
+    name: "",
+    icon: "🐾",
+    description: "",
+    price: "",
+    duration: "",
+    location: "",
+    image: "",
+  };
   editMode.value = false;
   editingId.value = null;
-  message.value = '';
+  message.value = "";
 };
 
 const startEdit = (s) => {
   editMode.value = true;
   editingId.value = s._id;
-  form.value = {
-    name: s.name,
-    icon: s.icon,
-    description: s.description,
-    price: s.price,
-    duration: s.duration,
-    location: s.location,
-    image: s.image
-  };
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  form.value = { ...s };
+  window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
 const submit = async () => {
   try {
-    if (editMode.value && editingId.value) {
-      await $fetch(`/api/services/${editingId.value}`, {
-        method: 'PUT',
+    if (editMode.value) {
+      await $fetch(`/services/${editingId.value}`, {
+        baseURL: api,
+        method: "PUT",
         body: form.value,
-        ...getAuthHeaders()
+        ...getAuthHeaders(),
       });
-      message.value = 'แก้ไขสำเร็จ';
+      message.value = "แก้ไขสำเร็จ";
     } else {
-      await $fetch('/api/services', {
-        method: 'POST',
+      await $fetch("/services", {
+        baseURL: api,
+        method: "POST",
         body: form.value,
-        ...getAuthHeaders()
+        ...getAuthHeaders(),
       });
-      message.value = 'เพิ่มบริการสำเร็จ';
+      message.value = "เพิ่มบริการสำเร็จ";
     }
-    messageType.value = 'success';
+
+    messageType.value = "success";
     await load();
     resetForm();
   } catch (err) {
     console.error(err);
-    message.value = 'เกิดข้อผิดพลาด';
-    messageType.value = 'error';
+    message.value = "เกิดข้อผิดพลาด";
+    messageType.value = "error";
   }
 };
 
 const remove = async (id) => {
-  if (!confirm('คุณต้องการลบบริการนี้จริงหรือไม่?')) return;
+  if (!confirm("คุณต้องการลบบริการนี้จริงหรือไม่?")) return;
+
   try {
-    await $fetch(`/api/services/${id}`, {
-      method: 'DELETE',
-      ...getAuthHeaders()
+    await $fetch(`/services/${id}`, {
+      baseURL: api,
+      method: "DELETE",
+      ...getAuthHeaders(),
     });
-    message.value = 'ลบแล้ว';
+    message.value = "ลบแล้ว";
     await load();
   } catch (err) {
     console.error(err);
-    message.value = 'ลบไม่สำเร็จ';
-    messageType.value = 'error';
+    message.value = "ลบไม่สำเร็จ";
+    messageType.value = "error";
   }
 };
 </script>
-
-<style scoped>
-.input {
-  border: 1px solid #e5e7eb;
-  padding: .6rem;
-  border-radius: .5rem;
-  width: 100%;
-}
-.btn-bubble {
-  background-color: #ffb300;
-  color: white;
-  padding: .6rem 1rem;
-  border-radius: 999px;
-  font-weight: 600;
-}
-.btn-secondary {
-  background: #eef2ff;
-  padding: .5rem .9rem;
-  border-radius: .5rem;
-}
-</style>

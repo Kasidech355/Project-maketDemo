@@ -12,7 +12,7 @@ const Booking = require('../models/Booking');
 const AdminAction = require('../models/AdminAction');
 
 // ===============================
-// 📌 GET /api/admin/stats (แบบเก่า)
+// 📌 GET /api/admin/stats (old)
 // ===============================
 router.get('/stats', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -33,12 +33,9 @@ router.get('/stats', authenticateToken, isAdmin, async (req, res) => {
 router.get('/stats-advanced', authenticateToken, isAdmin, async (req, res) => {
   try {
     const totalUsers = await User.countDocuments();
-
     const totalListings = await Listing.countDocuments();
     const pendingListings = await Listing.countDocuments({ status: 'pending' });
-
     const totalServices = await Service.countDocuments();
-
     const totalBookings = await Booking.countDocuments();
 
     const sevenDaysAgo = new Date();
@@ -50,7 +47,7 @@ router.get('/stats-advanced', authenticateToken, isAdmin, async (req, res) => {
 
     // ⭐ TOP 5 Services
     const topServicesRaw = await Booking.aggregate([
-      { $group: { _id: "$service_id", count: { $sum: 1 } } },
+      { $group: { _id: "$serviceId", count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 5 }
     ]);
@@ -60,10 +57,9 @@ router.get('/stats-advanced', authenticateToken, isAdmin, async (req, res) => {
       select: "name",
     });
 
-    // ⭐ Latest 5 bookings
+    // ⭐ Latest 5 Bookings
     const latestBookings = await Booking.find()
-      .populate("user_id", "name")
-      .populate("service_id", "name")
+      .populate("serviceId", "name")
       .sort({ createdAt: -1 })
       .limit(5);
 
@@ -81,6 +77,61 @@ router.get('/stats-advanced', authenticateToken, isAdmin, async (req, res) => {
   } catch (error) {
     console.error('/admin/stats-advanced error', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ====================================================
+// ⭐ NEW: SALES STATS — รายได้ + การขายสินค้า
+// ====================================================
+router.get('/sales-stats', authenticateToken, isAdmin, async (req, res) => {
+  try {
+    // 🛒 1) จำนวนสินค้าที่ขายแล้ว
+    const totalSales = await Listing.countDocuments({ status: 'sold' });
+
+    // 💰 2) รายได้รวม
+    const revenueAgg = await Listing.aggregate([
+      { $match: { status: 'sold' } },
+      { $group: { _id: null, total: { $sum: "$price" } } }
+    ]);
+
+    const totalRevenue = revenueAgg[0]?.total || 0;
+
+    // 🕐 3) รายการขายล่าสุด
+    const lastSales = await Listing.find({ status: 'sold' })
+      .populate("user_id", "name email")
+      .sort({ soldAt: -1 })
+      .limit(5);
+
+    // 📅 4) รายได้ย้อนหลัง 7 วัน
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const revenue7Days = await Listing.aggregate([
+      {
+        $match: {
+          status: "sold",
+          soldAt: { $gte: sevenDaysAgo }
+        }
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$soldAt" } },
+          total: { $sum: "$price" }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    res.json({
+      totalSales,
+      totalRevenue,
+      lastSales,
+      revenue7Days
+    });
+
+  } catch (error) {
+    console.error("❌ SALES STATS ERROR:", error);
+    res.status(500).json({ error: "โหลดข้อมูลยอดขายล้มเหลว" });
   }
 });
 
@@ -240,7 +291,7 @@ router.delete('/listings/:id', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // ===============================
-// 📌 Admin Orders
+// 📌 GET Orders
 // ===============================
 router.get('/orders', authenticateToken, isAdmin, async (req, res) => {
   try {
@@ -252,6 +303,24 @@ router.get('/orders', authenticateToken, isAdmin, async (req, res) => {
   } catch (err) {
     console.error('/admin/orders error:', err);
     res.status(500).json({ error: 'Failed to fetch orders' });
+  }
+});
+
+// ===============================
+// 📌 DELETE ORDER (Admin Only)
+// ===============================
+router.delete('/orders/:id', authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const deleted = await Order.findByIdAndDelete(req.params.id);
+
+    if (!deleted) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    res.json({ message: "Order deleted successfully" });
+  } catch (err) {
+    console.error('DELETE /admin/orders/:id error:', err);
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 

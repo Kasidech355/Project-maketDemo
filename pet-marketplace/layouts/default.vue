@@ -99,6 +99,14 @@
                   </template>
 
                   <!-- User Menu -->
+                  <NuxtLink
+                    to="/account"
+                    @click="showMenu=false"
+                    class="dropdown-item"
+                  >
+                    👤 โปรไฟล์ของฉัน
+                  </NuxtLink>
+
                   <NuxtLink 
                     to="/my-listings"
                     @click="showMenu=false"

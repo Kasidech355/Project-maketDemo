@@ -129,7 +129,7 @@ const form = ref({
 // ⭐ load services from backend
 onMounted(async () => {
   try {
-    const response = await $fetch(config.public.apiBase + '/api/services')
+    const response = await $fetch(config.public.apiBase + '/services')
     services.value = response.services || []
   } catch (error) {
     console.error("Error loading services:", error)
@@ -147,10 +147,10 @@ const closeBooking = () => {
   form.value = { name: "", phone: "", date: "", time: "" }
 }
 
-// ⭐ send booking to backend
+// ⭐ send booking to backend (แก้ path แล้ว)
 const confirmBooking = async () => {
   try {
-    await $fetch(config.public.apiBase + '/api/bookings', {
+    await $fetch(config.public.apiBase + '/bookings', {
       method: "POST",
       body: {
         ...form.value,
@@ -168,4 +168,3 @@ const confirmBooking = async () => {
   }
 }
 </script>
-

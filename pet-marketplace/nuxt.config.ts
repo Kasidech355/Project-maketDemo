@@ -1,4 +1,6 @@
-// nuxt.config.ts
+/// <reference types="node" />
+import { defineNuxtConfig } from 'nuxt/config'
+
 export default defineNuxtConfig({
   ssr: false,
 
@@ -29,14 +31,13 @@ export default defineNuxtConfig({
     }
   },
 
-  // ⭐ ใช้ backend URL โดยตรง แทน proxy
+  // ✅ อ่านค่าจาก .env แบบไม่ให้ TS ฟ้อง error
   runtimeConfig: {
     public: {
-      apiBase: 'http://localhost:3001'
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3001/api'
     }
   },
 
-  // ❌ ปิด proxy เพราะ ssr:false ทำให้ devProxy ไม่ทำงาน
   nitro: {
     devProxy: {}
   },

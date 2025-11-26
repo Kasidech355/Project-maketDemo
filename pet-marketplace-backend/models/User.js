@@ -6,9 +6,10 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   name: { type: String, required: true },
   phone: { type: String },
-  favorites: [{ type: require('mongoose').Schema.Types.ObjectId, ref: 'Listing' }],
+  favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Listing' }],
   avatar_url: { type: String, default: '' },
-  role: { type: String, enum: ['user','admin'], default: 'user' }
+  role: { type: String, enum: ['user','admin'], default: 'user' },
+  banned: { type: Boolean, default: false }   // 🔥 เพิ่มตรงนี้
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
